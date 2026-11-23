@@ -12,54 +12,70 @@
 #include <unistd.h>
 
 #define DEFAULT_MAX_LISTENERS 2
-#define DEFAULT_PORT "8080"
+#define DEFAULT_MAX_WORKERS 10
+#define DEFAULT_MAX_CONNECTIONS 100
+#define DEFAULT_PORT "80"
 #define MIN_PORT_NUM 1
 #define MAX_PORT_NUM 65535
-
-typedef struct {
-    char *port_number;
-    int max_listeners;
-} ServerConfiguration;
 
 static void print_usage(const char *program_name)
 {
     fprintf(
         stderr,
         "Usage: %s [--port N] [--maximum-listeners N]\n"
-        "  -p, --port                port to listen on (1-65535, default %d)\n"
-        "  -l, --maximum-listeners   listener limit (default %d)\n"
-        "  -h, --help                show this message\n",
-        program_name, DEFAULT_PORT, DEFAULT_MAX_LISTENERS
+        "  -p, --port                   port to listen on (1-65535, default %d)\n"
+        "  -l, --maximum-listeners      listener limit (default %d)\n"
+        "  -c, --maximum-connections    active client connection limit (default %d)\n"
+        "  -w, --maximum-workers        main process worker limit (default %d)\n"
+        "  -h, --help                   show this message\n",
+        program_name, DEFAULT_PORT, DEFAULT_MAX_LISTENERS, DEFAULT_MAX_CONNECTIONS, DEFAULT_MAX_WORKERS
     );
 }
 
 int main(int argc, char *argv[])
 {
+    char *default_start_port = DEFAULT_PORT;
+
     ServerConfiguration config = {
-        .port_number = DEFAULT_PORT,
         .max_listeners = DEFAULT_MAX_LISTENERS,
+        .max_connections = DEFAULT_MAX_CONNECTIONS,
+        .max_workers = DEFAULT_MAX_WORKERS
     };
 
     static const struct option long_options[] = {
         {"port", required_argument, NULL, 'p'},
         {"maximum-listeners", required_argument, NULL, 'l'},
+        {"maximum-connections", required_argument, NULL, 'c'},
+        {"maximum-workers", required_argument, NULL, 'w'},
         {"help", no_argument, NULL, 'h'},
         {NULL, 0, NULL, 0},
     };
 
     int option_character;
-    while ((option_character = getopt_long(argc, argv, "p:l:h", long_options, NULL)) != -1) {
+    while ((option_character = getopt_long(argc, argv, "p:l:c:w:h", long_options, NULL)) != -1) {
         switch (option_character) {
             case 'p':
                 if (!(ccp_parse_int_range(optarg, MIN_PORT_NUM, MAX_PORT_NUM, NULL))) {
                     fprintf(stderr, "Invalid port '%s'\n", optarg);
                     exit(EXIT_FAILURE);
                 }
-                config.port_number = optarg;
+                default_start_port = optarg;
                 break;
             case 'l':
                 if (!ccp_parse_int_range(optarg, 1, INT_MAX, &config.max_listeners)) {
                     fprintf(stderr, "Invalid maximum listeners '%s'\n", optarg);
+                    exit(EXIT_FAILURE);
+                }
+                break;
+            case 'c':
+                if (!ccp_parse_int_range(optarg, 1, INT_MAX, &config.max_connections)) {
+                    fprintf(stderr, "Invalid maximum connections '%s'\n", optarg);
+                    exit(EXIT_FAILURE);
+                }
+                break;
+            case 'w':
+                if (!ccp_parse_int_range(optarg, 1, INT_MAX, &config.max_workers)) {
+                    fprintf(stderr, "Invalid maximum workers '%s'\n", optarg);
                     exit(EXIT_FAILURE);
                 }
                 break;
@@ -86,15 +102,7 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
 
-    int init_status = server_init(config.port_number);
-
-    if (init_status != 0) {
-        fprintf(
-            stderr, "Failed while calling server_init. gai error: %s\n",
-            gai_strerror(init_status)
-        );
-        exit(EXIT_FAILURE);
-    }
+    server_init_config(&config);
 
     int listener_socket_fds[config.max_listeners];
     int listener_count = server_listen(listener_socket_fds, config.max_listeners);
@@ -104,13 +112,13 @@ int main(int argc, char *argv[])
             stderr,
             "Oh deary me, something happened and no listeners were started on "
             "port %s.\n",
-            config.port_number
+            default_start_port
         );
         exit(EXIT_FAILURE);
     }
 
     printf(
-        "Now listening on port %s (%d listener%s)\n", config.port_number, listener_count,
+        "Now listening on port %s (%d listener%s)\n", default_start_port, listener_count,
         listener_count == 1 ? "" : "s"
     );
 

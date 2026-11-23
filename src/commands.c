@@ -66,7 +66,7 @@ static void run_help()
     printf(
         "\tStart the desired socket file descriptor. Accepts two possible parameters, the "
         "first one (socket identifier) is required, the second is port number to listen on. "
-        "If no port is specified it will start on 8080 by default. First parameter accepts two"
+        "If no port is specified it will start on 80 by default. First parameter accepts two "
         "valid inputs, sock1 and sock2. Examples:\n"
     );
     printf("\t\tstart sock1 8096\n");

@@ -2,9 +2,25 @@
 #include <netinet/in.h>
 #include <server.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/socket.h>
 
-int server_init(char *run_port)
+static ServerConfiguration server_config = {0};
+static int active_listeners = 0;
+static int active_connections = 0;
+
+void server_init_config(ServerConfiguration *config){
+    server_config.max_connections = config->max_connections;
+    server_config.max_listeners = config->max_listeners;
+    server_config.max_workers = config->max_workers;
+}
+
+static void max_listeners_reached(){
+
+    fprintf(stderr,"Whoopsy! The server has reached the maximum number of active listeners(Current Max Listners - %d). To add more, restart the server program passing in a larger number for maximum listeners.\n", server_config.max_listeners);
+}
+
+int server_start_listeners(char *run_port, int *file_descriptors)
 {
     struct addrinfo hints = {0};
     struct addrinfo *server_info;
@@ -17,7 +33,11 @@ int server_init(char *run_port)
     int status = getaddrinfo(NULL, run_port, &hints, &server_info);
 
     if (status != 0) {
-        return status;
+        fprintf(
+            stderr, "Failed while calling server_init. gai error: %s\n",
+            gai_strerror(status)
+        );
+        exit(EXIT_FAILURE);
     }
 
     int count = 0;
@@ -39,8 +59,25 @@ int server_init(char *run_port)
         printf(" Port:    %s\n\n", service);
         printf("\n\n\n");
         printf("Binding socket...\n");
+        if(active_listeners >= server_config.max_listeners){
+            max_listeners_reached();
+            break;
+        }
         // do bind work or make a private function to do it.
+        //ARE WE FINALLY READY TO BIND A SOCKET?
+        //depending how much work this is, probably pull it out into a separate function
+        //so the user via programs CLI can listen on a new/different socket
+        int sock_res = socket(current->ai_family, current->ai_socktype, current->ai_protocol);
+
+        if(sock_res == -1){
+            perror("socket");
+            continue;
+        }
+
+        file_descriptors[active_listeners] = sock_res;
+
         printf("Address Information %d socket bound.\n\n\n", count);
+        active_listeners++;
     }
 
     freeaddrinfo(server_info);
