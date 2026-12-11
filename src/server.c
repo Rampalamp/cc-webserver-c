@@ -99,7 +99,7 @@ int server_start_listeners(char *run_port, int *file_descriptors)
         int listen_res = listen(sock_res, MAX_BACKLOG);
 
         if (listen_res == -1) {
-            p(error("listen"));
+            perror("listen");
             continue;
         }
 
