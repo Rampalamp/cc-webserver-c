@@ -75,7 +75,7 @@ int server_start_listeners(char *run_port, int *file_descriptors)
         // do bind work or make a private function to do it.
         // ARE WE FINALLY READY TO BIND A SOCKET?
         // depending how much work this is, probably pull it out into a separate function
-        // so the user via programs CLI can listen on a new/different socket
+        // so the user via programs CLI can listen on a new/different socket 
 
         //                      IPV4 / IPV6           STREAM / DATAGRAM       TCP / UDP
         int sock_res = socket(current->ai_family, current->ai_socktype, current->ai_protocol);
