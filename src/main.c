@@ -22,7 +22,7 @@
 static void print_usage(const char *program_name) {
 	fprintf(stderr,
 	        "Usage: %s [--port N] [--maximum-listeners N]\n"
-	        "  -p, --port                   port to listen on (1-65535, default %d)\n"
+	        "  -p, --port                   port to listen on (1-65535, default %s)\n"
 	        "  -l, --maximum-listeners      listener limit (default %d)\n"
 	        "  -c, --maximum-connections    active client connection limit (default "
 	        "%d)\n"
